@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tumaini System</title>
+<style>
+body{font-family:Arial;margin:0;background:#f2f7f2}header{background:#0b6b3a;color:#fff;padding:14px;text-align:center}
+header h2{margin:0}header p{margin:2px;font-size:13px}
+nav{display:flex;gap:5px;padding:8px;background:#fff;overflow:auto}nav button{padding:10px 12px;border:0;border-radius:8px;background:#e8f3ec;white-space:nowrap}
+nav button.active{background:#0b6b3a;color:#fff}
+.card{background:#fff;margin:10px;padding:12px;border-radius:10px}
+input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+.btn{background:#0b6b3a;color:#fff;border:0;padding:12px;width:100%;border-radius:8px;font-weight:bold}
+.btn2{background:#f5b301;color:#000;border:0;padding:8px 10px;border-radius:8px}
+.item{border-bottom:1px solid #eee;padding:8px 0}.red{color:#c00;font-weight:bold}.green{color:#0b6b3a;font-weight:bold}
+.boxes{display:flex;gap:8px}.box{flex:1;background:#0b6b3a;color:#fff;padding:12px;border-radius:10px;text-align:center}
+.box b{font-size:18px;display:block}
+</style></head>
+<body>
+<header><h2>💰 TUMAINI MICROFINANCE</h2><p>System • UGX • 15% Interest • Weekly Pay</p></header>
+<div id="login" class="card"><h3>Staff Login</h3><input id="pin" type="password" placeholder="Enter PIN: 1234"><button class="btn" onclick="login()">Open System</button></div>
+<div id="app" style="display:none">
+<nav>
+<button onclick="show('adm',this)" class="active">Admissions</button>
+<button onclick="show('cust',this)">Customers</button>
+<button onclick="show('loan',this)">Loans</button>
+<button onclick="show('save',this)">Savings</button>
+<button onclick="show('pay',this)">Payments</button>
+<button onclick="show('rep',this)">Reports</button>
+</nav>
+
+<div id="adm" class="card"><h3>1. Admission - New Customer</h3>
+<input id="a_name" placeholder="Full Name"><input id="a_phone" placeholder="Phone e.g 0787147897">
+<input id="a_nin" placeholder="NIN / ID Number"><input id="a_village" placeholder="Village / Area">
+<input id="a_guar" placeholder="Guarantor Name"><input id="a_gphone" placeholder="Guarantor Phone">
+<input id="a_fee" type="number" placeholder="Admission Fee UGX">
+<button class="btn" onclick="addCust()">Add Customer</button><p id="a_msg"></p></div>
+
+<div id="cust" class="card" style="display:none"><h3>2. Customers</h3>
+<input placeholder="Search name or phone..." oninput="renderCust(this.value)"><div id="custList"></div></div>
+
+<div id="loan" class="card" style="display:none"><h3>3. Give Loan (15% Interest)</h3>
+<select id="l_cust"></select><input id="l_amt" type="number" placeholder="Loan Amount UGX">
+<input id="l_weeks" type="number" placeholder="Weeks to pay e.g 4, 8, 12" value="4">
+<p>Weekly Payment will be: <b id="l_calc">-</b></p>
+<button class="btn" onclick="giveLoan()">Give Loan</button><div id="loanList"></div></div>
+
+<div id="save" class="card" style="display:none"><h3>4. Savings</h3>
+<select id="s_cust"></select><input id="s_amt" type="number" placeholder="Savings Amount UGX">
+<button class="btn" onclick="addSaving()">Add Savings</button><div id="saveList"></div></div>
+
+<div id="pay" class="card" style="display:none"><h3>5. Record Payment</h3>
+<select id="p_cust"></select><input id="p_amt" type="number" placeholder="Amount Paid UGX">
+<select id="p_type"><option value="loan">Loan Repayment</option><option value="saving">Savings Deposit</option></select>
+<button class="btn" onclick="addPay()">Record Payment</button><div id="payList"></div></div>
+
+<div id="rep" class="card" style="display:none"><h3>6. Reports</h3><div class="boxes">
+<div class="box">Total Lent<b id="r_lent">0</b></div><div class="box">Total Paid<b id="r_paid">0</b></div><div class="box">Still Owed<b id="r_owed">0</b></div>
+</div><h4>Who Still Owes?</h4><div id="repList"></div>
+<button class="btn2" onclick="if(confirm('Delete ALL data?')){localStorage.clear();location.reload()}">Reset All Data</button></div>
+</div>
+
+<script>
+let D=JSON.parse(localStorage.getItem('tumaini')||'{"cust":[],"loans":[],"saves":[],"pays":[]}');
+function save(){localStorage.setItem('tumaini',JSON.stringify(D));renderAll();}
+function fmt(n){return 'UGX '+Number(n||0).toLocaleString()}
+function login(){if(document.getElementById('pin').value=='1234'){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';renderAll();}else alert('Wrong PIN, try 1234')}
+function show(id,btn){document.querySelectorAll('#app .card').forEach(c=>c.style.display='none');document.getElementById(id).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function addCust(){let n=a_name.value.trim(),p=a_phone.value.trim();if(!n||!p)return alert('Enter Name and Phone');
+D.cust.push({name:n,phone:p,nin:a_nin.value,village:a_village.value,guar:a_guar.value,gphone:a_gphone.value,fee:+a_fee.value||0,date:new Date().toLocaleDateString()});
+a_name.value=a_phone.value=a_nin.value=a_village.value=a_guar.value=a_gphone.value=a_fee.value='';a_msg.innerText='✅ Customer Added!';save();}
+function renderCust(q=''){custList.innerHTML=D.cust.filter(c=>(c.name+c.phone).toLowerCase().includes(q.toLowerCase())).map(c=>`<div class="item"><b>${c.name}</b><br>📞 ${c.phone} • ${c.village||''}<br>Guarantor: ${c.guar||'-'} (${c.gphone||''}) • Fee: ${fmt(c.fee)}</div>`).join('')||'No customers yet';}
+function renderSelects(){let o=D.cust.map((c,i)=>`<option value="${i}">${c.name} - ${c.phone}</option>`).join('');l_cust.innerHTML=s_cust.innerHTML=p_cust.innerHTML=o||'<option>No customer</option>';}
+l_amt.oninput=l_weeks.oninput=()=>{let a=+l_amt.value||0,w=+l_weeks.value||1;let total=a*1.15;l_calc.innerText=fmt(Math.round(total/w))+' per week • Total to pay '+fmt(Math.round(total));}
+function giveLoan(){let i=+l_cust.value,a=+l_amt.value,w=+l_weeks.value||4;if(!a)return alert('Enter amount');let total=Math.round(a*1.15);
+D.loans.push({cust:i,amt:a,total:total,paid:0,weekly:Math.round(total/w),weeks:w,date:new Date().toLocaleDateString()});save();alert('Loan Given! Total to pay: '+fmt(total)+' • Weekly: '+fmt(Math.round(total/w)));}
+function addSaving(){let i=+s_cust.value,a=+s_amt.value;if(!a)return alert('Enter amount');D.saves.push({cust:i,amt:a,date:new Date().toLocaleDateString()});save();alert('Savings Added');}
+function addPay(){let i=+p_cust.value,a=+p_amt.value,t=p_type.value;if(!a)return alert('Enter amount');
+if(t=='loan'){let ln=[...D.loans].reverse().find(l=>l.cust==i&&l.paid<l.total);if(!ln)return alert('This customer has no active loan');ln.paid+=a;}
+else D.saves.push({cust:i,amt:a,date:new Date().toLocaleDateString()});
+D.pays.push({cust:i,amt:a,type:t,date:new Date().toLocaleDateString()});save();alert('Payment Recorded ✅');}
+function renderAll(){renderSelects();renderCust();
+loanList.innerHTML='<h4>Active Loans</h4>'+D.loans.map(l=>{let c=D.cust[l.cust];return `<div class="item"><b>${c?c.name:'-'}</b> • Borrowed ${fmt(l.amt)} • Total ${fmt(l.total)} • Paid ${fmt(l.paid)} • <span class="${l.paid>=l.total?'green':'red'}">Balance ${fmt(l.total-l.paid)}</span><br>Weekly ${fmt(l.weekly)} • ${l.date}</div>`}).join('')||'No loans';
+saveList.innerHTML='<h4>Savings Balances</h4>'+D.cust.map((c,i)=>{let s=D.saves.filter(x=>x.cust==i).reduce((a,b)=>a+b.amt,0);return `<div class="item"><b>${c.name}</b> • Savings: <b class="green">${fmt(s)}</b></div>`}).join('');
+payList.innerHTML='<h4>Recent Payments</h4>'+[...D.pays].reverse().slice(0,20).map(p=>{let c=D.cust[p.cust];return `<div class="item">${c?c.name:''} paid ${fmt(p.amt)} for ${p.type} • ${p.date}</div>`}).join('');
+let lent=D.loans.reduce((a,b)=>a+b.total,0),paid=D.loans.reduce((a,b)=>a+b.paid,0);
+r_lent.innerText=fmt(lent);r_paid.innerText=fmt(paid);r_owed.innerText=fmt(lent-paid);
+repList.innerHTML=D.loans.filter(l=>l.paid<l.total).map(l=>{let c=D.cust[l.cust];return `<div class="item"><b>${c?c.name:''}</b> 📞 ${c?c.phone:''} • Owes <b class="red">${fmt(l.total-l.paid)}</b> • Weekly ${fmt(l.weekly)}</div>`}).join('')||'Everyone has paid! 🎉';}
+renderAll();
+</script></body></html>
